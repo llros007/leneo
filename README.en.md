@@ -43,7 +43,7 @@ Real robot control code is available in [`software/lerobot`](software/lerobot).
 
 Scan the QR code to join the **LeNeo WeChat discussion group** and exchange assembly, setup, and usage tips.
 
-<img src="docs/images/wechat_group.png" alt="LeNeo WeChat discussion group QR code" width="400">
+<img src="docs/images/wechat_group.jpg" alt="LeNeo WeChat discussion group QR code" width="400">
 
 ## Repository Structure
 
