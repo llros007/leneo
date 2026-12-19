@@ -83,56 +83,19 @@ def probe_jh_foc(port: str) -> bool:
         return False
 
     try:
-        ser = serial.Serial(port, JH_BAUD, timeout=0.3)
-        time.sleep(0.25)
-        ser.reset_input_buffer()
-        ser.write(b"\r\n")
-        time.sleep(0.15)
-        chunk = ser.read(512)
-        if not chunk:
-            time.sleep(0.4)
+        with serial.Serial(port, JH_BAUD, timeout=0.3) as ser:
+            time.sleep(0.25)
+            ser.reset_input_buffer()
+            ser.write(b"JH0+Gspeed\n")
             chunk = ser.read(512)
-        ser.close()
     except OSError as exc:
         logger.debug("JH_FOC probe %s: %s", port, exc)
         return False
 
-    if not chunk:
-        return _probe_jh_foc_handshake(port)
     text = chunk.decode("utf-8", errors="ignore")
     if TELEMETRY_RE.search(text):
         return True
-    if "驱动" in text or "JH" in text or "Protect" in text or "Limit" in text:
-        return True
-    if "speed" in text.lower() or "encoder" in text.lower():
-        return True
-    # JH boards often print a short banner; avoid treating random binary as lift.
-    if len(text.strip()) >= 4 and sum(c.isprintable() or c in "\r\n\t" for c in text) / max(len(text), 1) > 0.85:
-        return "电机" in text or "Foc" in text or "FOC" in text
-    return False
-
-
-def _probe_jh_foc_handshake(port: str) -> bool:
-    """JH boards are often silent until speed mode; open briefly like the lift driver."""
-    motor_dir = Path.home() / "ai" / "leneo" / "motor"
-    if not (motor_dir / "motor_keyboard_control.py").is_file():
-        return False
-    try:
-        import sys
-
-        if str(motor_dir) not in sys.path:
-            sys.path.insert(0, str(motor_dir))
-        from motor_keyboard_control import JHFocMotor
-
-        motor = JHFocMotor(port)
-        time.sleep(0.35)
-        motor.enter_speed_mode(current=2.0, accel=500.0)
-        motor.set_speed(0)
-        motor.close()
-        return True
-    except Exception as exc:
-        logger.debug("JH_FOC handshake %s: %s", port, exc)
-        return False
+    return re.search(r"^\s*speed\s*[-+]?\d", text, re.IGNORECASE | re.MULTILINE) is not None
 
 
 def detect_ports() -> PortMap:
